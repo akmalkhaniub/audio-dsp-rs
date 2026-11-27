@@ -26,7 +26,7 @@ impl AudioResampler {
         let expected_out = ((src.len() as f64) / self.ratio).floor() as usize;
         let out_count = expected_out.min(dst.len());
 
-        for i in 0..out_count {
+        for (i, slot) in dst.iter_mut().enumerate().take(out_count) {
             let src_idx = (i as f64) * self.ratio;
             let idx_floor = src_idx.floor() as usize;
             let alpha = src_idx - (idx_floor as f64);
@@ -35,9 +35,9 @@ impl AudioResampler {
                 let s0 = src[idx_floor] as f64;
                 let s1 = src[idx_floor + 1] as f64;
                 let interpolated = s0 * (1.0 - alpha) + s1 * alpha;
-                dst[i] = interpolated.clamp(-32768.0, 32767.0) as i16;
+                *slot = interpolated.clamp(-32768.0, 32767.0) as i16;
             } else if idx_floor < src.len() {
-                dst[i] = src[idx_floor];
+                *slot = src[idx_floor];
             } else {
                 break;
             }
@@ -49,11 +49,11 @@ impl AudioResampler {
     /// Optimized 3:1 integer decimation path specifically for 48kHz -> 16kHz.
     pub fn resample_48k_to_16k(src: &[i16], dst: &mut [i16]) -> usize {
         let out_len = (src.len() / 3).min(dst.len());
-        for i in 0..out_len {
+        for (i, slot) in dst.iter_mut().enumerate().take(out_len) {
             let base = i * 3;
             // 3-point box filter anti-aliasing
             let avg = ((src[base] as i32) + (src[base + 1] as i32) + (src[base + 2] as i32)) / 3;
-            dst[i] = avg as i16;
+            *slot = avg as i16;
         }
         out_len
     }
