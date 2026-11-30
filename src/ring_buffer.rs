@@ -10,7 +10,7 @@ pub struct AudioRingBuffer {
 impl AudioRingBuffer {
     /// Creates a new circular ring buffer. Capacity is rounded up to the nearest power of two.
     pub fn new(min_capacity: usize) -> Self {
-        let capacity = min_capacity.next_power_of_two();
+        let capacity = min_capacity.max(1).next_power_of_two();
         Self {
             buffer: vec![0i16; capacity],
             capacity,

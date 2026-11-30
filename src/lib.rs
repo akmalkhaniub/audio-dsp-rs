@@ -56,3 +56,31 @@ impl AudioPipeline {
         self.vad.reset();
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_audio_pipeline_end_to_end() {
+        let mut pipeline = AudioPipeline::new(48000, 16000, 500.0);
+        assert_eq!(pipeline.vad_state(), VadState::Silence);
+        assert_eq!(pipeline.buffered_samples(), 0);
+
+        // Empty input produces no resampled samples
+        assert_eq!(pipeline.process_chunk(&[]), (false, 0.0, 0));
+
+        // Loud 48kHz speech chunk (~20ms = 960 samples -> ~320 at 16kHz)
+        let speech = vec![3000i16; 960];
+        let (is_speech, prob, count) = pipeline.process_chunk(&speech);
+        assert!(is_speech);
+        assert!(prob > 0.5);
+        assert!(count > 0);
+        assert_eq!(pipeline.vad_state(), VadState::Speech);
+        assert_eq!(pipeline.buffered_samples(), count);
+
+        pipeline.clear();
+        assert_eq!(pipeline.vad_state(), VadState::Silence);
+        assert_eq!(pipeline.buffered_samples(), 0);
+    }
+}

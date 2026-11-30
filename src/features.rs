@@ -10,6 +10,7 @@ pub struct SpectralFeatureExtractor {
 
 impl SpectralFeatureExtractor {
     pub fn new(frame_size: usize, num_filters: usize) -> Self {
+        let frame_size = frame_size.max(2);
         // Pre-compute Hann window
         let mut window = Vec::with_capacity(frame_size);
         for i in 0..frame_size {
@@ -64,5 +65,16 @@ mod tests {
 
         let centroid = extractor.spectral_centroid(&mags);
         assert!(centroid > 0.0);
+    }
+
+    #[test]
+    fn test_feature_extractor_small_frame_and_silence() {
+        let extractor = SpectralFeatureExtractor::new(0, 16);
+        assert_eq!(extractor.frame_size, 2);
+
+        let silence = [0i16; 2];
+        let mut mags = [0.0; 2];
+        extractor.compute_spectrum_magnitudes(&silence, &mut mags);
+        assert_eq!(extractor.spectral_centroid(&mags), 0.0);
     }
 }
